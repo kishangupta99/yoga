@@ -3,15 +3,15 @@ import { Link, useNavigate } from 'react-router-dom';
 import trainerImage from "../../assets/trishala.png";
 import api from '../../services/api';
 
-// stire the user data in local storage
 const LoginForm = () => {
   const [formData, setFormData] = useState({
-    mobile: '', // Backend expects 'mobile'
+    mobile: '',
     password: '',
   });
-
   
-  const navigate = useNavigate(); // Hook for navigation
+  // 1. Add state for loading indicator
+  const [isLoading, setIsLoading] = useState(false);
+  const navigate = useNavigate();
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -21,20 +21,21 @@ const LoginForm = () => {
     })); 
   };
 
-  // Updated handler for form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // 2. Set loading to true when submission starts
+    setIsLoading(true);
     try {
-      // Call the '/auth/login' endpoint
       const response = await api.post('/auth/login', formData);
-
-      // Store token and redirect on success
       localStorage.setItem('token', response.data.token);
-      navigate('/dashboard'); // Redirect to a protected route
+      navigate('/dashboard');
 
     } catch (err) {
       console.error('Login failed:', err.response.data);
       alert(err.response.data.msg || 'Login failed. Please check your credentials.');
+    } finally {
+      // 3. Set loading to false when submission ends
+      setIsLoading(false);
     }
   };
 
@@ -42,27 +43,26 @@ const LoginForm = () => {
     <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-gradient-to-b from-teal-50 via-cyan-50 to-white">
       <main className="w-full max-w-md">
         
-        {/* Header Section (no changes here) */}
+        {/* Header Section */}
         <div className="relative overflow-hidden text-center rounded-t-xl">
-          {/* ...same header JSX as before... */}
-           <div className="pt-6 bg-white">
-            <div className="inline-block px-4 py-1 text-sm font-bold text-orange-800 rounded-md bg-orange-300/80">
-              YOGA FOR NATION
+            <div className="pt-6 bg-white">
+              <div className="inline-block px-4 py-1 text-sm font-bold text-orange-800 rounded-md bg-orange-300/80">
+                YOGA FOR NATION
+              </div>
+              <h1 className="mt-2 text-5xl font-semibold text-gray-800">FREE YOGA</h1>
+              <p className="flex items-center justify-center gap-2 mt-2 font-semibold text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M5.75 2a.75.75 0 01.75.75V4h7V2.75a.75.75 0 011.5 0V4h.25A2.75 2.75 0 0118 6.75v8.5A2.75 2.75 0 0115.25 18H4.75A2.75 2.75 0 012 15.25v-8.5A2.75 2.75 0 014.75 4H5V2.75A.75.75 0 015.75 2zm-1 5.5c0-.414.336-.75.75-.75h10.5a.75.75 0 010 1.5H5.5a.75.75 0 01-.75-.75z" clipRule="evenodd" /></svg>
+                Starts Monday
+              </p>
+              <div className="mt-4">
+                <img src={trainerImage} alt="Yoga Trainer Trishala Bothra" className="object-contain h-48 mx-auto" />
+              </div>
             </div>
-            <h1 className="mt-2 text-5xl font-semibold text-gray-800">FREE YOGA</h1>
-            <p className="flex items-center justify-center gap-2 mt-2 font-semibold text-gray-600">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M5.75 2a.75.75 0 01.75.75V4h7V2.75a.75.75 0 011.5 0V4h.25A2.75 2.75 0 0118 6.75v8.5A2.75 2.75 0 0115.25 18H4.75A2.75 2.75 0 012 15.25v-8.5A2.75 2.75 0 014.75 4H5V2.75A.75.75 0 015.75 2zm-1 5.5c0-.414.336-.75.75-.75h10.5a.75.75 0 010 1.5H5.5a.75.75 0 01-.75-.75z" clipRule="evenodd" /></svg>
-              Starts Monday
-            </p>
-            <div className="mt-4">
-              <img src={trainerImage} alt="Yoga Trainer Trishala Bothra" className="object-contain h-48 mx-auto" />
+            <div className="py-3 bg-white/70 backdrop-blur-sm">
+              <h2 className="text-xl font-bold text-gray-800">TRISHALA BOTHRA</h2>
+              <p className="text-sm text-gray-600">Govt Certified Yoga Teacher</p>
+              <p className="mt-1 text-xs text-gray-500">IIT Graduate | 12+ Years Exp.</p>
             </div>
-          </div>
-          <div className="py-3 bg-white/70 backdrop-blur-sm">
-             <h2 className="text-xl font-bold text-gray-800">TRISHALA BOTHRA</h2>
-             <p className="text-sm text-gray-600">Govt Certified Yoga Teacher</p>
-             <p className="mt-1 text-xs text-gray-500">IIT Graduate | 12+ Years Exp.</p>
-          </div>
         </div>
 
         {/* Form Section */}
@@ -77,8 +77,8 @@ const LoginForm = () => {
                 </div>
                 <input
                   type="tel"
-                  name="mobile" // Changed from 'phone' to 'mobile'
-                  id="mobile"   // Changed from 'phone' to 'mobile'
+                  name="mobile"
+                  id="mobile"
                   value={formData.mobile}
                   onChange={handleInputChange}
                   placeholder="Mobile Number"
@@ -102,12 +102,26 @@ const LoginForm = () => {
               />
             </div>
             
+            {/* 4. Conditionally render button content based on loading state */}
             <button
               type="submit"
-              className="flex items-center justify-center w-full px-4 py-4 text-lg font-bold text-white transition-all duration-300 rounded-md shadow-lg gap-x-2 bg-gradient-to-r from-teal-500 to-green-500 hover:from-teal-600 hover:to-green-600 hover:scale-105"
+              disabled={isLoading}
+              className={`flex items-center justify-center w-full px-4 py-4 text-lg font-bold text-white transition-all duration-300 rounded-md shadow-lg gap-x-2 bg-gradient-to-r from-teal-500 to-green-500 ${isLoading ? 'opacity-70 cursor-not-allowed' : 'hover:from-teal-600 hover:to-green-600 hover:scale-105'}`}
             >
-              Login to Your Account
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clipRule="evenodd" /></svg>
+              {isLoading ? (
+                <>
+                  <svg className="w-5 h-5 mr-3 -ml-1 text-white animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  <span>Logging In...</span>
+                </>
+              ) : (
+                <>
+                  <span>Login to Your Account</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clipRule="evenodd" /></svg>
+                </>
+              )}
             </button>
           </form>
 

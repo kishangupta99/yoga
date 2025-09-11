@@ -21,6 +21,9 @@ const RegisterForm = () => {
     refcode: searchParams.get('refcode') || '',
     goals: [],
   });
+  
+  // 1. Add state for loading indicator
+  const [isLoading, setIsLoading] = useState(false);
   const [isGoalsFocused, setIsGoalsFocused] = useState(false);
 
   const handleInputChange = (e) => {
@@ -50,8 +53,10 @@ const RegisterForm = () => {
       return;
     }
 
+    // 2. Set loading to true when submission starts
+    setIsLoading(true);
+
     try {
-      // Create the payload for the API, mapping 'refcode' to 'referralCode'
       const payload = {
         name: formData.name,
         city: formData.city,
@@ -69,6 +74,9 @@ const RegisterForm = () => {
     } catch (err) {
       console.error('Registration failed:', err.response?.data);
       alert(err.response?.data?.msg || 'Registration failed. Please try again.');
+    } finally {
+      // 3. Set loading to false when submission ends (whether it succeeds or fails)
+      setIsLoading(false);
     }
   };
 
@@ -100,6 +108,7 @@ const RegisterForm = () => {
         {/* Form Section */}
         <div className="p-6 bg-white shadow-lg sm:p-8 rounded-b-xl">
           <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Input fields remain the same */}
             <div>
               <input type="text" name="name" value={formData.name} onChange={handleInputChange} placeholder="Enter Your Name" required className="w-full px-4 py-3 text-black bg-white border border-gray-300 rounded-md focus:ring-teal-500 focus:border-teal-500" />
             </div>
@@ -118,12 +127,9 @@ const RegisterForm = () => {
             <div>
               <input type="password" name="password" value={formData.password} onChange={handleInputChange} placeholder="Enter Your Password" required className="w-full px-4 py-3 text-black bg-white border border-gray-300 rounded-md focus:ring-teal-500 focus:border-teal-500" />
             </div>
-            
-            {/* UPDATED REFERRAL CODE INPUT */}
             <div>
               <input type="text" name="refcode" id="refcode" value={formData.refcode} onChange={handleInputChange} placeholder="Referral Code (Optional)" className="w-full px-4 py-3 text-black bg-white border border-gray-300 rounded-md focus:ring-teal-500 focus:border-teal-500" readOnly={!!searchParams.get('refcode')} />
             </div>
-            
             <div className={`pt-4 border-t border-gray-200 transition-all duration-300 ease-in-out ${isGoalsFocused ? 'border-teal-500 ring-2 ring-teal-500' : ''}`}>
               <label className="block mb-3 text-sm font-bold text-blue-500">
                 What are your primary goals? <span className="text-gray-500">(Select at least one)</span>
@@ -137,9 +143,26 @@ const RegisterForm = () => {
               </div>
             </div>
 
-            <button type="submit" className="flex items-center justify-center w-full px-4 py-4 text-lg font-bold text-white transition-all duration-300 rounded-md shadow-lg gap-x-2 bg-gradient-to-r from-teal-500 to-green-500 hover:from-teal-600 hover:to-green-600 hover:scale-105">
-              Create Your Account
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clipRule="evenodd" /></svg>
+            {/* 4. Conditionally render button content based on loading state */}
+            <button 
+              type="submit" 
+              disabled={isLoading}
+              className={`flex items-center justify-center w-full px-4 py-4 text-lg font-bold text-white transition-all duration-300 rounded-md shadow-lg gap-x-2 bg-gradient-to-r from-teal-500 to-green-500 ${isLoading ? 'opacity-70 cursor-not-allowed' : 'hover:from-teal-600 hover:to-green-600 hover:scale-105'}`}
+            >
+              {isLoading ? (
+                <>
+                  <svg className="w-5 h-5 mr-3 -ml-1 text-white animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  <span>Creating Account...</span>
+                </>
+              ) : (
+                <>
+                  <span>Create Your Account</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clipRule="evenodd" /></svg>
+                </>
+              )}
             </button>
           </form>
 
