@@ -3,13 +3,13 @@ const router = express.Router();
 const { check, validationResult } = require('express-validator');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const auth = require('../middleware/auth'); // <-- Import the middleware
+const auth = require('../middleware/auth');
 const User = require('../models/User');
+const Attendance = require('../models/Attendance'); // 1. IMPORT ATTENDANCE MODEL
 
 // @route   POST api/auth/register
 // @desc    Register a user
 // @access  Public
-// --- YOUR EXISTING REGISTER ROUTE ---
 router.post( 
   '/register',
   [
@@ -27,16 +27,13 @@ router.post(
       return res.status(400).json({ msg: firstError });
     }
     const { name, city, mobile, password, goals, referralCode } = req.body;
-
     try {
       let user = await User.findOne({ mobile });
       if (user) {
         return res.status(400).json({ msg: 'User already exists with this mobile number' });
       }
-
       user = new User({ name, city, mobile, password, goals });
       await user.save();
-
       if (referralCode) {
         const referrer = await User.findOne({ referralCode });
         if (referrer) {
@@ -58,7 +55,6 @@ router.post(
 // @route   POST api/auth/login
 // @desc    Authenticate user & get token (Login)
 // @access  Public
-// --- YOUR EXISTING LOGIN ROUTE ---
 router.post(
   '/login',
   [
@@ -81,11 +77,29 @@ router.post(
       if (!isMatch) {
         return res.status(400).json({ msg: 'Invalid Credentials' });
       }
+
+      // --- 2. NEW ATTENDANCE LOGIC ADDED HERE ---
+      const today = new Date();
+      today.setHours(0, 0, 0, 0); // Normalize date to the beginning of the day
+
+      const existingAttendance = await Attendance.findOne({ user: user.id, date: today });
+
+      if (!existingAttendance) {
+        const newAttendance = new Attendance({ user: user.id, date: today });
+        await newAttendance.save();
+      }
+      // --- END OF ATTENDANCE LOGIC ---
+
       const payload = { user: { id: user.id } };
-      jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '5h' }, (err, token) => {
-        if (err) throw err;
-        res.json({ token });
-      });
+      jwt.sign(
+        payload,
+        process.env.JWT_SECRET,
+        { expiresIn: '5h' },
+        (err, token) => {
+          if (err) throw err;
+          res.json({ token });
+        }
+      );
     } catch (err) {
       console.error(err.message);
       res.status(500).send('Server error');
@@ -93,21 +107,16 @@ router.post(
   }
 );
 
-// =======================================================
-// ============== NEW ROUTES FOR PROFILE EDIT ============
-// =======================================================
-
 // @route   GET api/auth
 // @desc    Get logged in user's data
 // @access  Private
 router.get('/', auth, async (req, res) => {
     try {
-        // req.user.id is available from the auth middleware
         const user = await User.findById(req.user.id).select('-password');
         res.json(user);
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Server Error');
+        res.status(500).send('Server error');
     }
 });
 
@@ -117,9 +126,8 @@ router.get('/', auth, async (req, res) => {
 router.put(
     '/profile',
     [
-        auth, // Protect the route
+        auth,
         [
-            // Validation for the update
             check('name', 'Name is required').not().isEmpty(),
             check('birthYear', 'Birth year is required').isLength({ min: 4, max: 4 }).isNumeric(),
             check('gender', 'Gender is required').not().isEmpty(),
@@ -131,18 +139,14 @@ router.put(
         if (!errors.isEmpty()) {
             return res.status(400).json({ errors: errors.array() });
         }
-
         const { name, birthYear, gender, city } = req.body;
         const profileFields = { name, birthYear, gender, city };
-
         try {
-            // Find user by ID and update their data
             const user = await User.findByIdAndUpdate(
                 req.user.id,
                 { $set: profileFields },
-                { new: true } // Return the updated document
+                { new: true }
             ).select('-password');
-
             res.json(user);
         } catch (err) {
             console.error(err.message);

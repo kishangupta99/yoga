@@ -18,6 +18,8 @@ app.use(express.json({ extended: false })); // Allows us to accept JSON data in 
 // Define Routes
 app.get('/', (req, res) => res.send('API Running...'));
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/classes', require('./routes/Classes'));
+app.use('/api/attendance', require('./routes/attendance'));
 
 const PORT = process.env.PORT || 5000;
 

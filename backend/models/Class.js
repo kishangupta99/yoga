@@ -1,16 +1,30 @@
 const mongoose = require('mongoose');
 
 const ClassSchema = new mongoose.Schema({
-  title: { type: String, required: true },
-  description: { type: String },
-  link: { type: String, required: true }, // URL for the live/recorded class
-  category: { type: String, required: true }, // e.g., 'Yoga', 'Meditation'
-  visibility: {
+  title: {
     type: String,
-    enum: ['free', 'premium', 'referral'],
-    default: 'free',
+    required: true,
   },
-  createdAt: { type: Date, default: Date.now },
+  link: {
+    type: String,
+    required: true,
+  },
+  date: {
+    type: Date,
+    required: true,
+  },
+  time: {
+    type: String,
+    required: true,
+  },
+  isActive: {
+    type: Boolean,
+    default: true,
+  },
+  createdAt: {
+    type: Date,
+    default: Date.now,
+  },
 });
 
 module.exports = mongoose.model('class', ClassSchema);
